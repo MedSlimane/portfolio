@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import { SmoothScroll } from "@/components/providers/smooth-scroll";
+import { ScrollProgress } from "@/components/scroll-progress";
+import { SiteHeader } from "@/components/site-header";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/site";
 
@@ -91,8 +94,21 @@ export default function RootLayout({
         jetbrainsMono.variable,
       )}
     >
-      <body className="min-h-full flex flex-col">
-        {children}
+      <body className="flex min-h-dvh flex-col">
+        <script
+          // Marks JS availability before first paint so CSS can hide
+          // animation targets without flashing for no-JS visitors.
+          dangerouslySetInnerHTML={{
+            __html: `document.documentElement.classList.add("js")`,
+          }}
+        />
+        <SmoothScroll>
+          <ScrollProgress />
+          <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-8 sm:px-8 lg:px-10">
+            <SiteHeader />
+            {children}
+          </div>
+        </SmoothScroll>
         <Analytics />
       </body>
     </html>
