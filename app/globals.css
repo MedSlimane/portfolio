@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "lenis/dist/lenis.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -126,5 +127,122 @@
   }
   html {
     @apply font-mono;
+  }
+}
+
+/* --- GSAP progressive enhancement guards ------------------------------- */
+/* The inline script in app/layout.tsx adds `js` to <html> before first
+   paint. Animation targets are only hidden when JS is available, so the
+   site stays fully readable without it. GSAP makes them visible again. */
+html.js [data-animate],
+html.js [data-split],
+html.js [data-reveal] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-animate],
+  html.js [data-split],
+  html.js [data-reveal] {
+    opacity: 1;
+  }
+}
+
+/* --- View transitions --------------------------------------------------- */
+:root {
+  --vt-duration-exit: 150ms;
+  --vt-duration-enter: 210ms;
+}
+
+/* Shared element morph (project titles), softened mid-flight with a blur
+   to hide pixel interpolation between the two text sizes. */
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-blur;
+}
+@keyframes vt-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* Directional slides: forward navigations move content left, back
+   navigations move it right. */
+::view-transition-old(.nav-forward) {
+  --vt-slide-offset: -56px;
+  animation:
+    var(--vt-duration-exit) ease-in both vt-fade reverse,
+    400ms ease-in-out both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --vt-slide-offset: 56px;
+  animation:
+    var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
+    400ms ease-in-out both vt-slide;
+}
+
+::view-transition-old(.nav-back) {
+  --vt-slide-offset: 56px;
+  animation:
+    var(--vt-duration-exit) ease-in both vt-fade reverse,
+    400ms ease-in-out both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --vt-slide-offset: -56px;
+  animation:
+    var(--vt-duration-enter) ease-out var(--vt-duration-exit) both vt-fade,
+    400ms ease-in-out both vt-slide;
+}
+
+@keyframes vt-fade {
+  from {
+    filter: blur(3px);
+    opacity: 0;
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-slide-offset) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* Fixed chrome stays anchored while page content slides. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(scroll-progress) {
+  animation: none;
+  z-index: 110;
+}
+::view-transition-old(scroll-progress) {
+  display: none;
+}
+::view-transition-new(scroll-progress) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
